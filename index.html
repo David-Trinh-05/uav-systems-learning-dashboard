@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UAV Systems Learning Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #dbe4ee;
+      --paper: #f6f8fb;
+      --card: #ffffff;
+      --navy: #08111f;
+      --navy-2: #0f1d31;
+      --cyan: #06b6d4;
+      --blue: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #8b5cf6;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    code, pre, .mono { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { font-size: .9em; background: #eef2f7; border-radius: 4px; padding: 1px 4px; }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 270px;
+      z-index: 50;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #07111f 0%, #0c1829 62%, #101d2e 100%);
+      color: #dbeafe;
+      border-right: 1px solid #1e3450;
+    }
+    .brand { padding: 24px 22px 20px; border-bottom: 1px solid #1d3049; }
+    .brand-mark {
+      display: inline-flex;
+      width: 34px;
+      height: 34px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(34, 211, 238, .5);
+      border-radius: 10px;
+      color: #67e8f9;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .brand-title { margin-top: 12px; font-size: 16px; font-weight: 800; letter-spacing: .04em; color: #f8fafc; }
+    .brand-subtitle { margin-top: 5px; color: #8fa6c1; font-size: 11px; line-height: 1.55; }
+    .side-label { padding: 20px 22px 8px; color: #6f89a7; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .side-nav { padding: 0 12px; }
+    .side-nav button {
+      display: flex;
+      width: 100%;
+      gap: 11px;
+      align-items: center;
+      padding: 10px 11px;
+      margin: 3px 0;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      color: #9fb3ca;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      font-size: 12px;
+      transition: .2s ease;
+    }
+    .side-nav button:hover { color: #eff6ff; background: #14253b; }
+    .side-nav button.active { color: #cffafe; background: #12334b; border-color: #155e75; box-shadow: inset 3px 0 0 #22d3ee; }
+    .side-num { width: 21px; color: #5f7895; font-size: 10px; font-weight: 800; text-align: center; }
+    .side-nav button.active .side-num { color: #67e8f9; }
+    .side-note { margin: 22px 16px; padding: 13px; border: 1px solid #21415a; border-radius: 10px; background: rgba(14, 45, 67, .6); color: #a5c4d8; font-size: 11px; line-height: 1.55; }
+    .main { min-width: 0; margin-left: 270px; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      min-height: 64px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 30px;
+      border-bottom: 1px solid #d7e1ec;
+      background: rgba(246, 248, 251, .94);
+      backdrop-filter: blur(14px);
+    }
+    .topbar-title { color: #334155; font-size: 12px; font-weight: 700; }
+    .topbar-meta { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid #d6e1ec; border-radius: 999px; background: #fff; color: #52657a; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px #d1fae5; }
+    .content { width: min(1480px, 100%); margin: 0 auto; padding: 30px; }
+    .section { scroll-margin-top: 84px; margin-bottom: 36px; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 34px;
+      border: 1px solid #17324b;
+      border-radius: 18px;
+      color: #eff6ff;
+      background: radial-gradient(circle at 88% 12%, rgba(14, 116, 144, .35), transparent 32%), linear-gradient(135deg, #091422, #10233a 70%, #0e344b);
+      box-shadow: 0 15px 35px rgba(15, 23, 42, .12);
+    }
+    .hero::after { content: ""; position: absolute; width: 260px; height: 260px; right: -100px; bottom: -150px; border: 1px solid rgba(103, 232, 249, .22); border-radius: 50%; box-shadow: 0 0 0 28px rgba(103, 232, 249, .05), 0 0 0 57px rgba(103, 232, 249, .035); }
+    .hero-kicker { color: #67e8f9; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .hero h1 { max-width: 900px; margin: 11px 0 10px; color: #f8fafc; font-size: clamp(27px, 4vw, 48px); line-height: 1.04; letter-spacing: -.045em; }
+    .hero p { max-width: 850px; margin: 0; color: #b7c8da; font-size: 14px; line-height: 1.7; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 23px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 13px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 800; transition: .2s ease; }
+    .btn-primary { color: #06202b; background: #67e8f9; border-color: #67e8f9; }
+    .btn-primary:hover { background: #a5f3fc; }
+    .btn-dark { color: #d9faff; background: #12334b; border-color: #23617b; }
+    .btn-dark:hover { background: #17455f; }
+    .btn-light { color: #334155; background: #fff; border-color: #d7e1ec; }
+    .btn-light:hover { background: #f1f5f9; }
+    .btn-danger { color: #fff; background: #dc2626; border-color: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-top: 16px; }
+    .kpi { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 5px 16px rgba(15, 23, 42, .035); }
+    .kpi-label { color: #718096; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .kpi-value { margin-top: 8px; color: #0f172a; font-size: 24px; font-weight: 850; letter-spacing: -.04em; }
+    .kpi-value.cyan { color: #0891b2; } .kpi-value.green { color: #059669; } .kpi-value.amber { color: #d97706; } .kpi-value.violet { color: #7c3aed; }
+    .kpi-note { margin-top: 4px; color: #8391a3; font-size: 10px; line-height: 1.4; }
+    .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 30px 0 14px; }
+    .section-eyebrow { color: #0891b2; font-size: 10px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    .section-heading h2 { margin: 4px 0 0; color: #0f172a; font-size: clamp(21px, 3vw, 29px); letter-spacing: -.035em; }
+    .section-heading p { max-width: 740px; margin: 7px 0 0; color: #64748b; font-size: 12px; line-height: 1.6; }
+    .source-tag { color: #64748b; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .card { min-width: 0; padding: 19px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); box-shadow: 0 5px 16px rgba(15, 23, 42, .035); }
+    .card.dark { color: #e2e8f0; background: var(--navy); border-color: #1e3650; }
+    .card.soft { background: #f8fafc; }
+    .card h3 { margin: 0; color: #152238; font-size: 14px; letter-spacing: -.015em; }
+    .dark h3 { color: #f8fafc; }
+    .card h4 { margin: 0; color: #334155; font-size: 12px; }
+    .card-desc { margin: 6px 0 0; color: #718096; font-size: 11px; line-height: 1.6; }
+    .dark .card-desc { color: #93a7bb; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .chart-box { position: relative; height: 275px; margin-top: 14px; }
+    .chart-box.tall { height: 340px; }
+    .chart-box canvas { width: 100% !important; height: 100% !important; }
+    .flow-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .flow-node { position: relative; min-height: 126px; padding: 13px; border: 1px solid #d5e1ee; border-top: 3px solid #0ea5e9; border-radius: 10px; background: #fff; }
+    .flow-node::after { content: ">"; position: absolute; top: 44%; right: -12px; z-index: 2; color: #8ba0b5; font-size: 18px; font-weight: 900; }
+    .flow-node:last-child::after { display: none; }
+    .flow-index { color: #0ea5e9; font-size: 10px; font-weight: 900; }
+    .flow-node h4 { margin: 7px 0 5px; color: #17263a; font-size: 12px; }
+    .flow-node p { margin: 0; color: #708196; font-size: 10px; line-height: 1.5; }
+    .learning-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .lesson { padding: 15px; border: 1px solid #dbe5ef; border-radius: 11px; background: #fbfdff; }
+    .lesson-num { display: inline-flex; width: 25px; height: 25px; align-items: center; justify-content: center; border-radius: 7px; color: #fff; background: #0f766e; font-size: 11px; font-weight: 900; }
+    .lesson h4 { margin: 10px 0 5px; font-size: 12px; }
+    .lesson p { margin: 0; color: #6b7c91; font-size: 11px; line-height: 1.55; }
+    .callout { padding: 12px 14px; border-left: 3px solid #0891b2; border-radius: 7px; color: #475569; background: #ecfeff; font-size: 11px; line-height: 1.6; }
+    .callout.warn { border-color: #f59e0b; background: #fffbeb; }
+    .callout.danger { border-color: #ef4444; background: #fef2f2; }
+    .callout strong { color: #172033; }
+    .formula { margin: 10px 0; padding: 12px; overflow-x: auto; border: 1px solid #e1e8f0; border-radius: 8px; color: #10263b; background: #f8fafc; text-align: center; }
+    .dark .formula { color: #d9faff; background: #0c1a2c; border-color: #1e3852; }
+    .formula .katex { font-size: 1.05em; }
+    .mini-label { color: #718096; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .dark .mini-label { color: #8ea4ba; }
+    .divider { height: 1px; margin: 15px 0; background: #e5ebf2; }
+    .dark .divider { background: #203650; }
+    .input-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field label { display: block; margin-bottom: 5px; color: #64748b; font-size: 10px; font-weight: 800; }
+    .dark .field label { color: #9fb3c9; }
+    .field input[type="number"], .field input[type="text"], .field select, .field textarea, .search {
+      width: 100%;
+      padding: 8px 9px;
+      border: 1px solid #ccd8e5;
+      border-radius: 7px;
+      outline: none;
+      color: #1e293b;
+      background: #fff;
+      font-size: 11px;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus, .search:focus { border-color: #22b8cf; box-shadow: 0 0 0 3px rgba(34, 184, 207, .12); }
+    input[type="range"] { width: 100%; accent-color: #0891b2; cursor: pointer; }
+    .range-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #52657a; font-size: 11px; font-weight: 700; }
+    .range-line output { color: #0891b2; font-family: monospace; }
+    .dark .range-line { color: #c4d1de; }
+    .dark .range-line output { color: #67e8f9; }
+    .result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .result { padding: 9px; border: 1px solid #dae4ee; border-radius: 8px; background: #fbfdff; }
+    .result-label { color: #8291a3; font-size: 9px; line-height: 1.35; }
+    .result-value { margin-top: 3px; color: #0f172a; font-family: monospace; font-size: 14px; font-weight: 800; }
+    .dark .result { border-color: #28415c; background: #0c1a2b; }
+    .dark .result-label { color: #8ea4b9; }
+    .dark .result-value { color: #d9faff; }
+    .code-panel { overflow: auto; max-height: 355px; padding: 15px; border: 1px solid #203952; border-radius: 8px; color: #b7f7d1; background: #050d18; font-size: 11px; line-height: 1.6; white-space: pre; }
+    .code-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+    .code-tab { padding: 7px 9px; border: 1px solid #29445f; border-radius: 6px; color: #9bb1c8; background: #0e1e31; cursor: pointer; font-size: 10px; font-weight: 800; }
+    .code-tab.active { color: #d9faff; background: #0e7490; border-color: #22d3ee; }
+    .table-wrap { overflow: auto; border: 1px solid #dce5ee; border-radius: 9px; }
+    table { width: 100%; min-width: 690px; border-collapse: collapse; font-size: 10px; }
+    th { padding: 10px; color: #52657a; background: #f3f6fa; text-align: left; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+    td { padding: 10px; border-top: 1px solid #e5ebf2; color: #5e7084; vertical-align: top; line-height: 1.45; }
+    td strong { color: #1e293b; }
+    .tag { display: inline-block; padding: 3px 6px; border-radius: 5px; font-size: 9px; font-weight: 850; }
+    .tag.green { color: #047857; background: #d1fae5; } .tag.amber { color: #a16207; background: #fef3c7; } .tag.red { color: #b91c1c; background: #fee2e2; } .tag.blue { color: #1d4ed8; background: #dbeafe; } .tag.violet { color: #6d28d9; background: #ede9fe; }
+    .mesh-viewport, .sim-viewport { width: 100%; overflow: hidden; border: 1px solid #1d3853; border-radius: 9px; background: #050c15; }
+    .mesh-viewport canvas, .sim-viewport canvas { display: block; width: 100%; height: 310px; }
+    .sim-viewport canvas { height: 330px; }
+    .mesh-stat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; color: #9fb4c8; font-family: monospace; font-size: 10px; }
+    .mesh-stat span { padding: 5px 7px; border: 1px solid #263f59; border-radius: 5px; background: #0a1727; }
+    .metric-list { display: grid; gap: 8px; }
+    .metric-line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e7edf3; color: #607287; font-size: 11px; }
+    .metric-line:last-child { border-bottom: 0; } .metric-line strong { color: #1f3147; }
+    .dark .metric-line { border-color: #203650; color: #98acc0; } .dark .metric-line strong { color: #e0edf7; }
+    .toggle-row { display: flex; align-items: center; gap: 8px; color: #52657a; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .toggle-row input { accent-color: #0891b2; }
+    .mode-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .mode-btn { padding: 7px 9px; border: 1px solid #d4e0eb; border-radius: 7px; color: #53667b; background: #f8fafc; cursor: pointer; font-size: 10px; font-weight: 800; }
+    .mode-btn.active { color: #fff; border-color: #0284c7; background: #0284c7; }
+    .architecture-lane { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .lane-box { min-height: 133px; padding: 13px; border-radius: 9px; color: #dbeafe; background: #0b1727; border: 1px solid #23415d; }
+    .lane-box:nth-child(2) { color: #e0f2fe; background: #0c2a3e; border-color: #155e75; }
+    .lane-box:nth-child(3) { color: #dcfce7; background: #0b2b27; border-color: #166534; }
+    .lane-box h4 { margin: 0 0 7px; color: inherit; font-size: 11px; }
+    .lane-box p { margin: 0; color: #96aec2; font-size: 10px; line-height: 1.55; }
+    .packet-map { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+    .packet-field { min-width: 82px; flex: 1 1 90px; padding: 9px 7px; border: 1px solid rgba(255,255,255,.15); border-radius: 6px; color: #fff; background: #1e293b; cursor: pointer; font-family: monospace; font-size: 9px; font-weight: 800; text-align: center; transition: .2s ease; }
+    .packet-field:hover, .packet-field.active { transform: translateY(-2px); border-color: #67e8f9; box-shadow: 0 5px 14px rgba(0,0,0,.2); }
+    .packet-field small { display: block; margin-top: 3px; color: rgba(255,255,255,.68); font-size: 8px; font-weight: 500; }
+    .packet-field.f1 { background: #7f1d1d; } .packet-field.f2 { background: #92400e; } .packet-field.f3 { background: #4338ca; } .packet-field.f4 { background: #0369a1; } .packet-field.f5 { background: #0f766e; } .packet-field.f6 { background: #047857; } .packet-field.f7 { background: #475569; } .packet-field.f8 { background: #be123c; }
+    .inspector { min-height: 145px; padding: 13px; border: 1px solid #29425c; border-radius: 8px; background: #07111e; }
+    .inspector-title { color: #f8fafc; font-size: 12px; font-weight: 800; }
+    .inspector-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .inspector-meta div { padding: 7px; border: 1px solid #203650; border-radius: 6px; background: #0c1b2d; }
+    .inspector-meta span { display: block; color: #8198ae; font-size: 9px; } .inspector-meta strong { display: block; margin-top: 3px; color: #67e8f9; font-family: monospace; font-size: 10px; }
+    .inspector p { margin: 0; color: #aabccd; font-size: 10px; line-height: 1.55; }
+    .checklist { display: grid; gap: 7px; }
+    .check { display: flex; gap: 9px; padding: 10px; border: 1px solid #dce5ee; border-radius: 8px; background: #fbfdff; cursor: pointer; }
+    .check input { margin-top: 2px; accent-color: #059669; }
+    .check strong { display: block; color: #334155; font-size: 11px; } .check span { display: block; margin-top: 3px; color: #7a899a; font-size: 10px; line-height: 1.4; }
+    .progress-track { height: 9px; overflow: hidden; border-radius: 999px; background: #e2e8f0; } .progress-bar { width: 0%; height: 100%; border-radius: inherit; background: #f59e0b; transition: width .25s ease; }
+    .status-box { padding: 10px 12px; border: 1px solid #bae6fd; border-radius: 8px; color: #075985; background: #f0f9ff; font-size: 11px; font-weight: 700; line-height: 1.5; }
+    .status-box.good { border-color: #a7f3d0; color: #047857; background: #ecfdf5; } .status-box.bad { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
+    .hidden { display: none !important; }
+    .mobile-menu { display: none; }
+    .footer { padding: 27px 30px 36px; border-top: 1px solid #d8e2ec; color: #8090a2; font-size: 10px; text-align: center; }
+    @media (max-width: 1120px) {
+      .sidebar { width: 230px; } .main { margin-left: 230px; }
+      .flow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .flow-node::after { display: none; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .sidebar { transform: translateX(-100%); transition: transform .25s ease; width: 270px; } .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; } .topbar { padding: 10px 15px; } .content { padding: 18px 15px; }
+      .mobile-menu { display: inline-flex; } .topbar-title { display: none; }
+      .grid-2, .grid-3, .grid-4, .learning-grid, .architecture-lane { grid-template-columns: 1fr; }
+      .hero { padding: 25px 20px; } .section-heading { display: block; } .source-tag { display: inline-block; margin-top: 9px; }
+      .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .kpi { padding: 12px; } .kpi-value { font-size: 20px; }
+      .flow-grid { grid-template-columns: 1fr; } .input-row, .result-grid, .inspector-meta { grid-template-columns: 1fr; }
+      .card { padding: 14px; } .hero h1 { font-size: 29px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">UAV</span>
+        <div class="brand-title">SYSTEMS LAB</div>
+        <div class="brand-subtitle">Dashboard học tập hợp nhất từ bốn tài liệu: mạng P2P, PX4/ROS 2, Edge AI và điều khiển ước lượng.</div>
+      </div>
+      <div class="side-label">Lộ trình học</div>
+      <nav class="side-nav">
+        <button type="button" data-target="overview" class="active"><span class="side-num">00</span><span>Tổng quan kiến trúc</span></button>
+        <button type="button" data-target="network"><span class="side-num">01</span><span>Mạng P2P & Middleware</span></button>
+        <button type="button" data-target="flight"><span class="side-num">02</span><span>PX4, ROS 2 & Offboard</span></button>
+        <button type="button" data-target="perception"><span class="side-num">03</span><span>Edge AI & đóng gói</span></button>
+        <button type="button" data-target="estimation"><span class="side-num">04</span><span>Ước lượng & định vị</span></button>
+        <button type="button" data-target="control"><span class="side-num">05</span><span>Điều khiển an toàn</span></button>
+        <button type="button" data-target="safety"><span class="side-num">06</span><span>SITL, failsafe & bay thật</span></button>
+      </nav>
+      <div class="side-label">Mục tiêu sau khi học</div>
+      <div class="side-note">Bạn có thể giải thích được một gói telemetry đi từ camera/AI qua mạng, ROS 2, PX4 và bộ lọc an toàn như thế nào; sau đó tự tạo SITL, kiểm tra QoS và chuẩn bị checklist bay.</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button id="mobileMenu" type="button" class="btn btn-light mobile-menu">Menu</button>
+        <div class="topbar-title">UAV SYSTEMS LEARNING / REFERENCE IMPLEMENTATION</div>
+        <div class="topbar-meta">
+          <span class="pill"><span class="pill-dot"></span>Dashboard local</span>
+          <span class="pill">PX4 v1.14+</span>
+          <span class="pill">ROS 2 Humble/Jazzy</span>
+          <span class="pill">Simulation mode</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <section id="overview" class="section">
+          <div class="hero">
+            <div class="hero-kicker">Integrated UAV autonomy reference</div>
+            <h1>Từ byte dữ liệu đến quỹ đạo bay an toàn.</h1>
+            <p>Đây là bản tổng hợp theo luồng kỹ thuật hoàn chỉnh: cảm biến và Edge AI tạo ra quan sát, gói nhị phân đi qua mạng mesh và ROS 2, PX4 thực thi setpoint, bộ ước lượng lọc nhiễu, còn HOCBF/failsafe giữ phương tiện trong vùng an toàn.</p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" data-target="network">Bắt đầu từ mạng</button>
+              <button type="button" class="btn btn-dark" data-target="control">Xem mô phỏng an toàn</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">Control loop mục tiêu</div><div class="kpi-value cyan">1 kHz</div><div class="kpi-note">Safety filter / QP, không phải tần số camera.</div></div>
+            <div class="kpi"><div class="kpi-label">Offboard stream</div><div class="kpi-value green">>= 20 Hz</div><div class="kpi-note">PX4 cần setpoint liên tục trước và trong OFFBOARD.</div></div>
+            <div class="kpi"><div class="kpi-label">Telemetry packet</div><div class="kpi-value amber">172/173 B</div><div class="kpi-note">Hai schema minh họa khác nhau, xem mục đóng gói.</div></div>
+            <div class="kpi"><div class="kpi-label">Geometric design</div><div class="kpi-value violet">120 deg</div><div class="kpi-note">Cấu hình 3 cảm biến bearing-only tối ưu theo FIM chuẩn hóa.</div></div>
+          </div>
+
+          <div class="section-heading">
+            <div><div class="section-eyebrow">System map</div><h2>Kiến trúc phải học theo thứ tự này</h2><p>Không nên bắt đầu bằng một đoạn code Offboard riêng lẻ. Hãy nhìn hệ thống theo các lớp và nắm hợp đồng dữ liệu giữa từng lớp.</p></div>
+            <span class="source-tag">Tổng hợp từ 4 dashboard nguồn</span>
+          </div>
+          <div class="card">
+            <div class="flow-grid">
+              <div class="flow-node"><div class="flow-index">LAYER 01</div><h4>Cảm biến</h4><p>Camera, IMU, GNSS, radar; timestamp và frame phải nhất quán.</p></div>
+              <div class="flow-node"><div class="flow-index">LAYER 02</div><h4>Edge AI</h4><p>Detector/Re-ID, embedding 128 chiều, INT8 và confidence.</p></div>
+              <div class="flow-node"><div class="flow-index">LAYER 03</div><h4>Localization</h4><p>EKF, FIM/CRLB, Mahalanobis gating, geolocation LOS.</p></div>
+              <div class="flow-node"><div class="flow-index">LAYER 04</div><h4>Network</h4><p>802.11s/radio, UDP multicast, QoS, time sync và packet.</p></div>
+              <div class="flow-node"><div class="flow-index">LAYER 05</div><h4>PX4 / ROS 2</h4><p>XRCE-DDS, uORB, OffboardControlMode và trajectory setpoint.</p></div>
+              <div class="flow-node"><div class="flow-index">LAYER 06</div><h4>Safety control</h4><p>PID/Kalman, HOCBF-QP, geofence, RC override và failsafe.</p></div>
+            </div>
+            <div class="callout warn" style="margin-top:15px"><strong>Cách đọc:</strong> mỗi lớp có đầu vào, đầu ra, tần số và điều kiện lỗi riêng. Khi debug, ghi lại timestamp, sequence, QoS, trạng thái PX4 và khoảng cách an toàn; đừng chỉ nhìn “drone không bay”.</div>
+          </div>
+
+          <div class="section-heading"><div><div class="section-eyebrow">Learning path</div><h2>Chương trình tự học thực dụng</h2><p>Mỗi bước có một câu hỏi kiểm tra. Nếu chưa trả lời được, chưa nên chuyển xuống lớp dưới.</p></div></div>
+          <div class="learning-grid">
+            <div class="lesson"><span class="lesson-num">1</span><h4>Đọc đường đi của một gói tin</h4><p>Hiểu offset, endian, CRC, sequence và vì sao zero-copy giảm jitter.</p></div>
+            <div class="lesson"><span class="lesson-num">2</span><h4>Đọc hợp đồng middleware</h4><p>Tính ROS_DOMAIN_ID, phân biệt reliability/durability và phát hiện QoS mismatch.</p></div>
+            <div class="lesson"><span class="lesson-num">3</span><h4>Điều khiển PX4 đúng điều kiện</h4><p>Warm-up setpoint, NaN cho trường không điều khiển, timestamp và watchdog.</p></div>
+            <div class="lesson"><span class="lesson-num">4</span><h4>Đưa ảnh thành tọa độ</h4><p>Embedding, lượng tử hóa, chuỗi frame Camera-Gimbal-Body-NED và tia LOS.</p></div>
+            <div class="lesson"><span class="lesson-num">5</span><h4>Đo bất định, không đoán mò</h4><p>FIM cho thiết kế cảm biến, covariance P, innovation và cổng chi-square.</p></div>
+            <div class="lesson"><span class="lesson-num">6</span><h4>Chứng minh hệ thống có đường lui</h4><p>HOCBF, geofence, mất Offboard, mất RC, checklist và test SITL trước hardware.</p></div>
+          </div>
+          <div class="card" style="margin-top:15px">
+            <h3>Bảng tra cứu ký hiệu: học để đọc được các file kỹ thuật</h3>
+            <div class="grid-3" style="margin-top:12px">
+              <div class="lesson"><h4>\(x\), \(u\)</h4><p>\(x\) là state: vị trí, vận tốc, attitude. \(u\) là lệnh điều khiển; \(u_{nom}\) là lệnh danh định và \(u^*\) là lệnh sau safety filter.</p></div>
+              <div class="lesson"><h4>\(h(x)\), \(\mathcal C\)</h4><p>Hàm rào an toàn và tập bất biến: \(h(x)\geq0\) là vùng được phép. Biên \(h=0\) không phải vùng để bay sát một cách chủ quan.</p></div>
+              <div class="lesson"><h4>\(F\), CRLB</h4><p>Fisher Information Matrix mô tả lượng thông tin quan sát. \(Cov(\hat x)\geq F^{-1}\) là cận lý thuyết, không phải accuracy thực tế.</p></div>
+              <div class="lesson"><h4>\(P\), \(S\)</h4><p>\(P\) là covariance của state; \(S=HPH^T+R\) là covariance innovation trong bước đo.</p></div>
+              <div class="lesson"><h4>\(d_M^2\), \(\gamma\)</h4><p>Mahalanobis distance chuẩn hóa innovation theo bất định. \(\gamma\) lấy từ chi-square theo số chiều đo và xác suất gate.</p></div>
+              <div class="lesson"><h4>\(\tau\), jitter</h4><p>\(\tau\) là delay có hệ thống; jitter là độ biến thiên delay. Cùng một latency trung bình nhưng jitter lớn vẫn làm loop phân kỳ.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="network" class="section">
+          <div class="section-heading"><div><div class="section-eyebrow">01 / Network & middleware</div><h2>Mạng P2P, ROS 2 và thời gian thực</h2><p>Mục tiêu của lớp này là chuyển dữ liệu giữa nhiều UAV với latency thấp, không có single point of failure và vẫn debug được khi mạng xấu.</p></div><span class="source-tag">P2P / 802.11s / UDP / PTP</span></div>
+          <div class="grid-2">
+            <div class="card dark">
+              <h3>Mô phỏng topology mesh 3 drone</h3>
+              <p class="card-desc">Các chấm sáng là gói multicast đi giữa Leader và Follower. Đây là mô phỏng hình ảnh, không phải đo RF thật.</p>
+              <div class="mesh-viewport" style="margin-top:14px"><canvas id="meshCanvas" width="760" height="310"></canvas></div>
+              <div class="mesh-stat"><span>239.255.10.1:8888</span><span>DSCP EF 0xB8</span><span>TX 100 Hz</span><span id="meshLatency">latency 1.42 ms</span></div>
+            </div>
+            <div class="card">
+              <h3>Bộ tính cổng RTPS và key namespace</h3>
+              <p class="card-desc">Công thức dưới đây là mô hình tham khảo theo OMG RTPS; middleware/vendor có thể thêm quy tắc riêng, hãy kiểm tra bằng packet capture.</p>
+              <div class="input-row" style="margin-top:14px">
+                <div class="field"><label for="domainId">ROS_DOMAIN_ID (0-232)</label><input id="domainId" type="number" min="0" max="232" value="15"></div>
+                <div class="field"><label for="participantId">Participant ID</label><input id="participantId" type="number" min="0" max="10" value="0"></div>
+              </div>
+              <div class="result-grid" style="margin-top:12px">
+                <div class="result"><div class="result-label">Multicast port</div><div id="multicastPort" class="result-value">11152</div></div>
+                <div class="result"><div class="result-label">Unicast port</div><div id="unicastPort" class="result-value">11161</div></div>
+                <div class="result"><div class="result-label">Zenoh / topic prefix</div><div id="domainPrefix" class="result-value" style="font-size:11px">15/fmu/in</div></div>
+              </div>
+              <div class="formula">\(P_{mc}=7400+250D+2, \quad P_{uc}=7400+250D+10+2p+1\)</div>
+              <div class="code-panel" style="max-height:90px;color:#0f766e;background:#f0fdfa;border-color:#a7f3d0" id="domainCommand">export ROS_DOMAIN_ID=15 && ros2 daemon stop && ros2 daemon start</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card">
+              <h3>So sánh đường truyền</h3>
+              <p class="card-desc">Latency và jitter chỉ để so sánh xu hướng. Phải đo lại theo radio, bandwidth, khoảng cách và tải thực tế.</p>
+              <div class="chart-box"><canvas id="networkChart"></canvas></div>
+            </div>
+            <div class="card">
+              <h3>Kiểm tra hợp đồng QoS RxO</h3>
+              <p class="card-desc">Publisher cung cấp (Offered), Subscriber yêu cầu (Requested). Một sai lệch có thể làm topic không match dù IP vẫn ping được.</p>
+              <div class="input-row" style="margin-top:14px">
+                <div class="field"><label for="offeredRel">Publisher reliability</label><select id="offeredRel"><option value="RELIABLE">RELIABLE</option><option value="BEST_EFFORT">BEST_EFFORT</option></select></div>
+                <div class="field"><label for="requestedRel">Subscriber reliability</label><select id="requestedRel"><option value="BEST_EFFORT">BEST_EFFORT</option><option value="RELIABLE">RELIABLE</option></select></div>
+                <div class="field"><label for="offeredDur">Publisher durability</label><select id="offeredDur"><option value="TRANSIENT_LOCAL">TRANSIENT_LOCAL</option><option value="VOLATILE">VOLATILE</option></select></div>
+                <div class="field"><label for="requestedDur">Subscriber durability</label><select id="requestedDur"><option value="VOLATILE">VOLATILE</option><option value="TRANSIENT_LOCAL">TRANSIENT_LOCAL</option></select></div>
+              </div>
+              <div id="qosStatus" class="status-box good" style="margin-top:13px">PASS: Offered đang đáp ứng Requested.</div>
+              <div class="callout" style="margin-top:12px"><strong>Quy tắc học:</strong> telemetry điều khiển thường ưu tiên giá trị mới nhất (`BEST_EFFORT`, depth 1); event hoặc status quan trọng có thể cần `RELIABLE`/`TRANSIENT_LOCAL`.</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card dark">
+              <h3>Cấu hình mạng và socket non-blocking</h3>
+              <p class="card-desc">Bấm từng tab để xem mẫu cấu hình. Không chép mật khẩu minh họa vào hệ thống thật.</p>
+              <div class="code-tabs"><button type="button" class="code-tab active" data-code="mesh">802.11s</button><button type="button" class="code-tab" data-code="socket">UDP C++</button><button type="button" class="code-tab" data-code="time">Chrony/PPS</button></div>
+              <pre id="networkCode" class="code-panel"># /etc/wpa_supplicant/wpa_supplicant_mesh.conf
+ctrl_interface=/var/run/wpa_supplicant
+user_mpm=1
+
+network={
+    ssid="uav_swarm_mesh"
+    mode=5
+    frequency=5745
+    key_mgmt=SAE
+    ieee80211w=2
+    mesh_fwding=1
+}</pre>
+            </div>
+            <div class="card">
+              <h3>Những điểm thường nhầm khi debug mạng</h3>
+              <div class="metric-list" style="margin-top:12px">
+                <div class="metric-line"><span>Wi-Fi đã link nhưng topic không chạy</span><strong>Kiểm tra QoS + domain</strong></div>
+                <div class="metric-line"><span>Ping thấp nhưng control vẫn trễ</span><strong>Đo queue / scheduler</strong></div>
+                <div class="metric-line"><span>Gói tới nhưng state nhảy lùi</span><strong>Sequence + timestamp</strong></div>
+                <div class="metric-line"><span>Đổi radio làm EKF diverge</span><strong>Jitter + clock sync</strong></div>
+                <div class="metric-line"><span>Multicast bùng nổ khi swarm tăng</span><strong>Discovery / router Zenoh</strong></div>
+              </div>
+              <div class="callout warn" style="margin-top:12px"><strong>Thực nghiệm:</strong> ghi p50/p95/p99 latency, packet loss, jitter và CPU load. Một giá trị “average 1.4 ms” không đủ để chứng minh hệ thống thời gian thực.</div>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card">
+              <h3>Bufferbloat: tải tăng không đồng nghĩa phải tăng latency</h3>
+              <p class="card-desc">So sánh queue mặc định với queue được tinh chỉnh. Đây là dữ liệu mô phỏng để học cách đọc p95/tail latency.</p>
+              <div class="chart-box"><canvas id="queueChart"></canvas></div>
+            </div>
+            <div class="card">
+              <h3>Clock sync: NTP, PTP và GPS PPS</h3>
+              <p class="card-desc">Timestamp tốt là điều kiện của sensor fusion. PPS cung cấp mốc phần cứng; NMEA/PTP giúp gắn mốc đó với thời gian tuyệt đối hoặc network clock.</p>
+              <div class="chart-box"><canvas id="timeSyncChart"></canvas></div>
+              <div class="callout warn" style="margin-top:10px"><strong>Không đánh đồng:</strong> GPS PPS không tự sửa mọi clock trong hệ thống. Cần driver/chrony/PHC và kiểm tra offset, drift, holdover.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="flight" class="section">
+          <div class="section-heading"><div><div class="section-eyebrow">02 / Flight stack</div><h2>PX4, ROS 2, XRCE-DDS và OFFBOARD</h2><p>Đây là hợp đồng giữa companion computer và flight controller. Setpoint chỉ có ý nghĩa khi đúng mode, đúng timestamp, đúng tần số và còn đường lui.</p></div><span class="source-tag">Micro XRCE-DDS / uORB / SITL</span></div>
+          <div class="card dark">
+            <h3>Luồng dữ liệu điều khiển</h3>
+            <p class="card-desc">ROS 2 node không điều khiển motor trực tiếp: message đi qua Agent/Client rồi vào uORB và module điều khiển của PX4.</p>
+            <div class="architecture-lane" style="margin-top:15px">
+              <div class="lane-box"><h4>1. Companion / ROS 2</h4><p>Publish `OffboardControlMode` + `TrajectorySetpoint` >= 20 Hz. Chốt timestamp ở một clock có thể so sánh.</p></div>
+              <div class="lane-box"><h4>2. Micro XRCE-DDS Agent</h4><p>Bridge transport, serialize CDR và chuyển qua UART/UDP. Theo dõi baud, queue, dropped frames.</p></div>
+              <div class="lane-box"><h4>3. PX4 FMU / uORB</h4><p>Client ghi vào topic nội bộ; `mc_pos_control`/failsafe quyết định hành vi cuối cùng.</p></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card">
+              <h3>Offboard setpoint builder</h3>
+              <p class="card-desc">Chọn biến được điều khiển. Các trường còn lại được gán NaN để PX4 không hiểu nhầm là setpoint mới.</p>
+              <div class="mode-buttons" style="margin-top:13px"><button type="button" class="mode-btn active" data-mode="position">Position</button><button type="button" class="mode-btn" data-mode="velocity">Velocity</button><button type="button" class="mode-btn" data-mode="acceleration">Acceleration</button><button type="button" class="mode-btn" data-mode="pos_vel">Pos + feedforward</button></div>
+              <div class="result-grid" style="margin-top:13px">
+                <div class="result"><div class="result-label">position flag</div><div id="flagPosition" class="result-value">true</div></div>
+                <div class="result"><div class="result-label">velocity flag</div><div id="flagVelocity" class="result-value">false</div></div>
+                <div class="result"><div class="result-label">acceleration flag</div><div id="flagAcceleration" class="result-value">false</div></div>
+              </div>
+              <div class="metric-list" style="margin-top:10px">
+                <div class="metric-line"><span>Position</span><strong id="setpointPosition">[0, 0, -5] m</strong></div>
+                <div class="metric-line"><span>Velocity</span><strong id="setpointVelocity">NaN</strong></div>
+                <div class="metric-line"><span>Acceleration</span><strong id="setpointAcceleration">NaN</strong></div>
+                <div class="metric-line"><span>Publish rate</span><strong>>= 20 Hz</strong></div>
+              </div>
+            </div>
+            <div class="card dark">
+              <h3>Đoạn mã C++ tương ứng</h3>
+              <p class="card-desc">Mẫu học tập rút gọn; trong project thật cần kiểm tra phiên bản `px4_msgs`, timestamp và QoS.</p>
+              <pre id="offboardCode" class="code-panel" style="margin-top:13px">// Position control
+px4_msgs::msg::OffboardControlMode mode{};
+mode.position = true;
+mode.velocity = false;
+
+px4_msgs::msg::TrajectorySetpoint sp{};
+sp.timestamp = px4_timestamp;
+sp.position = {0.0f, 0.0f, -5.0f};
+sp.velocity = {std::nanf(""), std::nanf(""), std::nanf("")};
+sp.acceleration = {std::nanf(""), std::nanf(""), std::nanf("")};
+sp.yaw = 0.0f;</pre>
+              <button type="button" id="copyOffboard" class="btn btn-dark" style="margin-top:10px">Copy code</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card">
+              <h3>Topic chiến lược và tần số</h3>
+              <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Topic</th><th>QoS</th><th>Tần số</th><th>Lý do</th></tr></thead><tbody>
+                <tr><td><strong>/fmu/in/trajectory_setpoint</strong></td><td><span class="tag amber">BEST_EFFORT</span></td><td>20-50 Hz</td><td>Giá trị mới nhất quan trọng hơn lịch sử.</td></tr>
+                <tr><td><strong>/fmu/out/vehicle_odometry</strong></td><td><span class="tag amber">BEST_EFFORT</span></td><td>50-100 Hz</td><td>Giảm head-of-line blocking cho EKF.</td></tr>
+                <tr><td><strong>/fmu/out/vehicle_status</strong></td><td><span class="tag green">RELIABLE</span></td><td>1-5 Hz</td><td>Node mới cần biết trạng thái hiện tại.</td></tr>
+                <tr><td><strong>/camera/event_data</strong></td><td><span class="tag green">RELIABLE</span></td><td>event</td><td>Không được mất mốc sự kiện.</td></tr>
+              </tbody></table></div>
+            </div>
+            <div class="card">
+              <h3>Chuỗi arming tối thiểu</h3>
+              <div class="metric-list" style="margin-top:12px">
+                <div class="metric-line"><span>01 / Warm-up</span><strong>10-20 setpoint</strong></div>
+                <div class="metric-line"><span>02 / Switch mode</span><strong>DO_SET_MODE / Offboard</strong></div>
+                <div class="metric-line"><span>03 / Arm</span><strong>ARM_DISARM = 1</strong></div>
+                <div class="metric-line"><span>04 / Continuous loop</span><strong>Watchdog không được timeout</strong></div>
+              </div>
+              <div class="callout danger" style="margin-top:12px"><strong>Không thử trực tiếp trên drone có cánh quạt:</strong> bắt đầu bằng SITL, bench test không tải, công tắc manual override, geofence và người giám sát.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="perception" class="section">
+          <div class="section-heading"><div><div class="section-eyebrow">03 / Perception & telemetry</div><h2>Edge AI, Re-ID, INT8 và packet memory map</h2><p>Phần này nối mô hình thị giác với giới hạn băng thông của swarm. Hai packet 172B và 173B trong tài liệu nguồn được giữ riêng vì chúng là hai schema khác nhau.</p></div><span class="source-tag">OSNet / TensorRT / packed struct</span></div>
+          <div class="grid-2">
+            <div class="card">
+              <h3>Chọn phần cứng xử lý Edge AI</h3>
+              <p class="card-desc">Latency phụ thuộc input, TensorRT engine, clock profile và pipeline copy. Số dưới đây là benchmark định hướng.</p>
+              <div class="mode-buttons" style="margin-top:13px"><button type="button" class="mode-btn active" data-hw="jetson">Jetson Orin Nano</button><button type="button" class="mode-btn" data-hw="rpi">Raspberry Pi 5</button></div>
+              <div id="hardwareSpecs" class="metric-list" style="margin-top:10px"></div>
+            </div>
+            <div class="card">
+              <h3>Backbone Re-ID: accuracy vs latency</h3>
+              <div class="code-tabs" style="margin-top:11px"><button type="button" class="code-tab active light-tab" data-metric="accuracy">Rank-1 / mAP</button><button type="button" class="code-tab light-tab" data-metric="efficiency">Latency / FLOPs</button></div>
+              <div class="chart-box"><canvas id="backboneChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card soft">
+              <h3>Vector metric và whitening</h3>
+              <p class="card-desc">Với vector đã chuẩn hóa L2, tối thiểu hóa Euclid tương đương tối đa hóa cosine.</p>
+              <div class="field" style="margin-top:13px"><div class="range-line"><span>Cosine similarity \(S_C\)</span><output id="cosineOutput">0.850</output></div><input id="cosineRange" type="range" min="-1" max="1" step="0.01" value="0.85"></div>
+              <div class="result-grid" style="margin-top:12px"><div class="result"><div class="result-label">Cosine distance</div><div id="cosineDistance" class="result-value">0.150</div></div><div class="result"><div class="result-label">Euclid squared</div><div id="euclidSquared" class="result-value">0.300</div></div><div class="result"><div class="result-label">Embedding</div><div class="result-value">R^128</div></div></div>
+              <div class="formula">\(D_E^2=2-2S_C, \quad D_C=1-S_C\)</div>
+              <div class="grid-2" style="align-items:center"><canvas id="whiteningCanvas" width="320" height="210" style="width:100%;border-radius:8px;background:#07111e"></canvas><div><button id="whiteningButton" type="button" class="btn btn-primary">Apply whitening</button><p id="whiteningStatus" class="card-desc" style="margin-top:9px">Chưa biến đổi: vector bị co cụm theo hướng ưu tiên.</p></div></div>
+            </div>
+            <div class="card">
+              <h3>Lượng tử hóa đối xứng FP32 -> INT8</h3>
+              <p class="card-desc">Vector 128 chiều FP32 (512B) có thể nén thành 128 giá trị INT8. Cần calibration/scale đúng khi đưa lên model thật.</p>
+              <button id="quantizeButton" type="button" class="btn btn-primary" style="margin-top:13px">Sinh vector và quantize</button>
+              <div class="callout" style="margin-top:12px"><strong>Công thức:</strong> \(q_i=clip(round(127e_i),-128,127)\). Đây là symmetric quantization minh họa, chưa bao gồm scale/zero-point tổng quát.</div>
+              <div class="metric-list" style="margin-top:11px"><div class="metric-line"><span>FP32 vector</span><strong>128 x 4 = 512 B</strong></div><div class="metric-line"><span>INT8 vector</span><strong>128 x 1 = 128 B</strong></div><div class="metric-line"><span>Giảm kích thước</span><strong>75%</strong></div></div>
+              <div class="grid-2" style="margin-top:10px"><div><div class="mini-label">FP32 sample</div><pre id="fp32Sample" class="code-panel" style="height:79px;max-height:79px;padding:9px;color:#475569;background:#f8fafc;border-color:#dbe4ee;white-space:pre-wrap">[+0.1245, -0.2311, +0.0891, ...]</pre></div><div><div class="mini-label">INT8 sample</div><pre id="int8Sample" class="code-panel" style="height:79px;max-height:79px;padding:9px;color:#0e7490;background:#ecfeff;border-color:#a5f3fc;white-space:pre-wrap">[+16, -29, +11, ...]</pre></div></div>
+            </div>
+          </div>
+
+          <div class="card dark" style="margin-top:15px">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>Memory map inspector: hai loại packet</h3><p class="card-desc">Chọn schema rồi bấm vào field. Đây là nơi nối giữa data model, network bandwidth và decoder.</p></div><div class="mode-buttons"><button type="button" class="mode-btn active" data-packet="reid">Re-ID packet / 172B</button><button type="button" class="mode-btn" data-packet="swarm">Swarm telemetry / 173B</button></div></div>
+            <div id="packetMap" class="packet-map"></div>
+            <div id="packetInspector" class="inspector" style="margin-top:14px"></div>
+            <div class="callout warn" style="margin-top:13px"><strong>Điểm cần nhớ:</strong> `#pragma pack(1)` làm layout dễ đoán nhưng có thể gây unaligned access trên một số CPU. Production nên cân nhắc serializer rõ ràng, endian cố định, version và static test kích thước.</div>
+          </div>
+          <div class="card" style="margin-top:15px">
+            <h3>Chọn định dạng truyền theo mục tiêu</h3>
+            <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Định dạng</th><th>Size minh họa</th><th>Parse time minh họa</th><th>Khi nào dùng</th></tr></thead><tbody>
+              <tr><td><strong>Packed struct</strong></td><td><span class="tag green">173 B</span></td><td>~0.01 us</td><td>Telemetry cố định, cần latency thấp; phải version và kiểm tra endian.</td></tr>
+              <tr><td><strong>FlatBuffers</strong></td><td>~195 B</td><td>~0.04 us</td><td>Schema có thể mở rộng nhưng vẫn cần binary layout.</td></tr>
+              <tr><td><strong>Protobuf</strong></td><td>~215 B</td><td>~3.2 us</td><td>Interoperability và schema evolution quan trọng hơn vài microsecond.</td></tr>
+              <tr><td><strong>JSON</strong></td><td><span class="tag amber">~750 B</span></td><td>~180 us</td><td>Debug/API/logging; tránh dùng trực tiếp cho loop bay hẹp bandwidth.</td></tr>
+            </tbody></table></div>
+          </div>
+        </section>
+
+        <section id="estimation" class="section">
+          <div class="section-heading"><div><div class="section-eyebrow">04 / Estimation & localization</div><h2>FIM, covariance, gating và geolocation</h2><p>Không có estimator tốt nếu thiếu hình học cảm biến, timestamp và mô hình nhiễu. Hãy dùng mô phỏng bên dưới để thấy từng giả định thay đổi kết quả ra sao.</p></div><span class="source-tag">FIM / CRLB / EKF / LOS</span></div>
+          <div class="grid-2">
+            <div class="card">
+              <h3>FIM và cấu hình 3 sensor bearing-only</h3>
+              <p class="card-desc">Sensor 1 cố định ở 0 độ. Kéo hai góc còn lại để quan sát ellipse sai số và det(F).</p>
+              <div class="grid-2" style="margin-top:13px"><div class="field"><div class="range-line"><span>phi2</span><output id="phi2Output">120 deg</output></div><input id="phi2Range" type="range" min="20" max="160" value="120"></div><div class="field"><div class="range-line"><span>phi3</span><output id="phi3Output">240 deg</output></div><input id="phi3Range" type="range" min="200" max="340" value="240"></div></div>
+              <div class="result-grid" style="margin-top:12px"><div class="result"><div class="result-label">det(F)</div><div id="fimDet" class="result-value">2.25</div></div><div class="result"><div class="result-label">S1 / S2 / S3</div><div class="result-value">0 / 120 / 240</div></div><div class="result"><div class="result-label">Shape</div><div id="fimShape" class="result-value">isotropic</div></div></div>
+              <div class="grid-2" style="margin-top:13px"><canvas id="fimCanvas" width="390" height="270" style="width:100%;border:1px solid #dbe4ee;border-radius:8px;background:#f8fafc"></canvas><div class="chart-box" style="height:270px;margin-top:0"><canvas id="fimChart"></canvas></div></div>
+              <div class="formula">\(\det(\tilde F)=\frac32-\frac12[\cos(2\phi_2)+\cos(2\phi_3)+\cos(2(\phi_2-\phi_3))]\)</div>
+            </div>
+            <div class="card">
+              <h3>Mahalanobis gating và P 6 x 6</h3>
+              <p class="card-desc">Innovation được chuẩn hóa theo covariance đo đạc. Điểm trong ellipse chưa chắc là target thật; nó chỉ vượt qua cổng thống kê.</p>
+              <div class="formula">\(d_M^2=\tilde z^T S^{-1}\tilde z, \quad S=HPH^T+R\)</div>
+              <div class="input-row"><div class="field"><label for="gateSelect">Gate probability</label><select id="gateSelect"><option value="90">90% / gamma 4.605</option><option value="95" selected>95% / gamma 5.991</option><option value="99">99% / gamma 9.210</option><option value="99.9">99.9% / gamma 13.816</option></select></div><div style="display:flex;align-items:end"><button id="clutterButton" type="button" class="btn btn-light" style="width:100%">Tạo clutter</button></div></div>
+              <div class="mesh-viewport" style="margin-top:13px;background:#f8fafc;border-color:#dbe4ee"><canvas id="gatingCanvas" width="600" height="245" style="height:245px"></canvas></div>
+              <div id="gatingStats" class="status-box" style="margin-top:10px">Chưa có phép đo. Bấm “Tạo clutter”.</div>
+              <div class="callout" style="margin-top:11px"><strong>Khối covariance:</strong> \(P_{pp}\) mô tả sai số vị trí, \(P_{vv}\) sai số vận tốc, \(P_{pv}/P_{vp}\) mô tả tương quan chéo. Sai số và frame không nên bị trộn lẫn.</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:15px">
+            <h3>Geolocation bằng tia ngắm qua 4 frame</h3>
+            <p class="card-desc">Mô hình phẳng đơn giản: camera pixel -> gimbal -> body -> local NED, sau đó giao tia với mặt phẳng mặt đất. Khi bay thật, thay mặt phẳng bằng DEM và quản lý datum/altitude cẩn thận.</p>
+            <div class="grid-4" style="margin-top:14px">
+              <div class="field"><div class="range-line"><span>Altitude</span><output id="altOutput">120 m</output></div><input id="altRange" type="range" min="30" max="300" value="120"></div>
+              <div class="field"><div class="range-line"><span>Gimbal pitch</span><output id="pitchOutput">-45 deg</output></div><input id="pitchRange" type="range" min="-85" max="-10" value="-45"></div>
+              <div class="field"><div class="range-line"><span>Gimbal yaw</span><output id="yawOutput">30 deg</output></div><input id="yawRange" type="range" min="-180" max="180" value="30"></div>
+              <div class="field"><div class="range-line"><span>Pixel error e_u</span><output id="pixelOutput">+15 px</output></div><input id="pixelRange" type="range" min="-100" max="100" value="15"></div>
+            </div>
+            <div class="result-grid" style="margin-top:14px"><div class="result"><div class="result-label">Line-of-sight range s</div><div id="geoDistance" class="result-value">169.7 m</div></div><div class="result"><div class="result-label">Ground distance</div><div id="geoGround" class="result-value">120.0 m</div></div><div class="result"><div class="result-label">Target offset N / E</div><div id="geoOffset" class="result-value" style="font-size:12px">+103.9 / +60.0 m</div></div></div>
+            <div class="formula">\(u_{los}^N=R_B^N R_G^B R_C^G\cdot norm([(u-c_x)/f_x,(v-c_y)/f_y,1]^T)\)</div>
+          </div>
+        </section>
+
+        <section id="control" class="section">
+          <div class="section-heading"><div><div class="section-eyebrow">05 / Control & safety math</div><h2>Visual servoing, Kalman prediction và HOCBF-QP</h2><p>Control loop danh định có thể muốn đi nhanh; safety filter có quyền sửa lệnh để giữ invariant set. Độ trễ phải được đưa vào mô hình, không giấu trong “magic number”.</p></div><span class="source-tag">PID / Kalman / HOCBF / QP</span></div>
+          <div class="grid-2">
+            <div class="card dark">
+              <h3>Gimbal visual servoing simulator</h3>
+              <p class="card-desc">Đỏ là target thật, vàng là điểm dự báo, xanh là tâm gimbal. Tắt Kalman để thấy ảnh hưởng của delay.</p>
+              <div class="sim-viewport" style="margin-top:14px"><canvas id="servoCanvas" width="700" height="330"></canvas></div>
+              <div class="input-row" style="margin-top:13px"><div class="field"><div class="range-line"><span>Kp</span><output id="kpOutput">2.40</output></div><input id="kpRange" type="range" min="0.5" max="5" step="0.1" value="2.4"></div><div class="field"><div class="range-line"><span>Ki</span><output id="kiOutput">0.12</output></div><input id="kiRange" type="range" min="0" max="0.5" step="0.01" value="0.12"></div><div class="field"><div class="range-line"><span>AI delay</span><output id="delayOutput">35 ms</output></div><input id="delayRange" type="range" min="0" max="100" step="5" value="35"></div><label class="toggle-row"><input id="kalmanToggle" type="checkbox" checked> Bật dự báo Kalman</label></div>
+              <div class="result-grid" style="margin-top:12px"><div class="result"><div class="result-label">Pixel error</div><div id="pixelError" class="result-value">0.0 px</div></div><div class="result"><div class="result-label">Target state</div><div id="lockState" class="result-value">LOCKED</div></div><div class="result"><div class="result-label">Controller</div><div class="result-value">PID + KF</div></div></div>
+            </div>
+            <div class="card">
+              <h3>HOCBF bậc 2 và bù trễ</h3>
+              <p class="card-desc">Mô phỏng định tính khoảng cách R(t). Khi tắt predictor/cushion, lệnh phanh chỉ nhìn trạng thái hiện tại và có thể quá muộn.</p>
+              <div class="formula">\(\ddot h+\alpha_1(\dot h)+\alpha_2(h)\geq -\delta\)</div>
+              <div class="input-row">
+                <div class="field"><div class="range-line"><span>Closing speed |Rdot|</span><output id="cbfVelocityOutput">8.0 m/s</output></div><input id="cbfVelocity" type="range" min="1" max="15" step="0.5" value="8"></div>
+                <div class="field"><div class="range-line"><span>Network delay tau</span><output id="cbfDelayOutput">0.86 s</output></div><input id="cbfDelay" type="range" min="0" max="1.5" step="0.05" value="0.86"></div>
+                <div class="field"><div class="range-line"><span>Physical Dsafe</span><output id="cbfSafeOutput">4.0 m</output></div><input id="cbfSafe" type="range" min="2" max="8" step="0.5" value="4"></div>
+                <label class="toggle-row"><input id="cbfPredict" type="checkbox" checked> Artstein predictor</label>
+                <label class="toggle-row"><input id="cbfCushion" type="checkbox" checked> Dynamic cushion</label>
+              </div>
+              <div class="chart-box" style="height:250px;margin-top:13px"><canvas id="cbfChart"></canvas></div>
+              <div id="cbfStatus" class="status-box good" style="margin-top:9px">Đang có margin an toàn.</div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:15px">
+            <div class="card"><h3>Tầng 1: spatial gating</h3><div class="kpi-value cyan" style="font-size:25px">20-50 Hz</div><p class="card-desc">Lọc clutter, cập nhật innovation/covariance và giữ candidate hợp lệ.</p></div>
+            <div class="card"><h3>Tầng 2: tracking / visual</h3><div class="kpi-value green" style="font-size:25px">10-20 Hz</div><p class="card-desc">Re-ID, gimbal, geometry, target state và lệnh danh định u_nom.</p></div>
+            <div class="card"><h3>Tầng 3: safety execution</h3><div class="kpi-value amber" style="font-size:25px">1000 Hz</div><p class="card-desc">HOCBF-QP chiếu u_nom thành u* trong giới hạn an toàn.</p></div>
+          </div>
+          <div class="card" style="margin-top:15px">
+            <h3>CBF-QP đọc như thế nào?</h3>
+            <div class="formula">\(\min_{u,\delta\geq0}\frac12\|u-u_{nom}\|^2+H\delta^2\)</div>
+            <div class="grid-4"><div class="callout"><strong>u_nom:</strong> ý định từ planner/tracker.</div><div class="callout"><strong>u*:</strong> lệnh sau safety filter.</div><div class="callout warn"><strong>delta:</strong> slack để tránh infeasible, nhưng phải log vì slack lớn là cảnh báo.</div><div class="callout"><strong>H:</strong> phạt slack; chọn dựa trên scale và điều kiện số.</div></div>
+            <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Bộ giải</th><th>Điểm mạnh</th><th>Điểm cần kiểm thử</th><th>Use case</th></tr></thead><tbody><tr><td><strong>OSQP</strong></td><td>Operator splitting, sparse, warm-start</td><td>Độ chính xác hội tụ và thời gian tail</td><td>QP lớn/thưa, prototype nhanh</td></tr><tr><td><strong>qpOASES</strong></td><td>Active-set, tốt cho QP nhỏ thay đổi chậm</td><td>Worst-case khi active set đổi mạnh</td><td>CBF-QP nhỏ, cần benchmark MCU</td></tr></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="safety" class="section">
+          <div class="section-heading"><div><div class="section-eyebrow">06 / Validation & operations</div><h2>SITL, failsafe và checklist sim-to-real</h2><p>Bay thật là bước cuối. Trước đó cần có script tái lập, cổng tách biệt, tham số failsafe có chủ đích và checklist không thể bỏ qua.</p></div><span class="source-tag">Gazebo / PX4 params / pre-flight</span></div>
+          <div class="grid-2">
+            <div class="card">
+              <h3>Multi-agent SITL port allocator</h3>
+              <p class="card-desc">Sinh bảng port, namespace và pose cho nhiều instance PX4. Sau đó kiểm tra lại bằng `ros2 topic list`.</p>
+              <div class="field" style="margin-top:13px"><div class="range-line"><span>Số lượng drone</span><output id="agentOutput">2 agents</output></div><input id="agentRange" type="range" min="1" max="6" value="2"></div>
+              <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Instance</th><th>Namespace</th><th>MAVLink port</th><th>UXRCE key</th><th>Pose</th></tr></thead><tbody id="sitlTable"></tbody></table></div>
+              <pre id="sitlScript" class="code-panel" style="margin-top:12px;max-height:210px;color:#b7f7d1"></pre>
+              <button id="copySitl" type="button" class="btn btn-light" style="margin-top:10px">Copy SITL script</button>
+            </div>
+            <div class="card">
+              <h3>Tham số failsafe cần hiểu trước khi đổi</h3>
+              <input id="failsafeSearch" class="search" style="margin-top:12px" placeholder="Tìm COM_OF_LOSS_T, GF_ACTION...">
+              <div class="table-wrap" style="margin-top:10px"><table id="failsafeTable"><thead><tr><th>Parameter</th><th>Test value</th><th>Ý nghĩa</th><th>Phản ứng</th></tr></thead><tbody>
+                <tr><td><strong>COM_OF_LOSS_T</strong></td><td><span class="tag blue">0.5 s</span></td><td>Thời gian mất setpoint trước khi công nhận mất Offboard.</td><td>Chuyển hành vi theo COM_OBL_ACT.</td></tr>
+                <tr><td><strong>COM_OBL_ACT</strong></td><td><span class="tag violet">RTL</span></td><td>Mất cả Offboard và RC.</td><td>Return/Land theo cấu hình.</td></tr>
+                <tr><td><strong>COM_RC_LOSS_T</strong></td><td><span class="tag blue">0.5 s</span></td><td>Ngưỡng nhận diện mất tay điều khiển.</td><td>NAV_RCL_ACT.</td></tr>
+                <tr><td><strong>NAV_RCL_ACT</strong></td><td><span class="tag violet">RTL</span></td><td>Hành vi khi mất RC.</td><td>Hold, RTL, Land hoặc terminate.</td></tr>
+                <tr><td><strong>GF_MAX_HOR_DIST</strong></td><td><span class="tag amber">30 m</span></td><td>Bán kính geofence ngang.</td><td>GF_ACTION khi vượt biên.</td></tr>
+                <tr><td><strong>GF_ACTION</strong></td><td><span class="tag violet">RTL</span></td><td>Hành vi chạm geofence.</td><td>Không được chỉ dựa vào planner.</td></tr>
+              </tbody></table></div>
+              <div class="callout danger" style="margin-top:11px"><strong>Safety rule:</strong> không set `COM_RCL_EXCEPT` hoặc tắt failsafe chỉ để “demo cho chạy”. Mọi ngoại lệ phải có lý do BVLOS, manual override và test mất link.</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:15px">
+            <div class="card">
+              <h3>Pre-flight verification</h3>
+              <div class="checklist" style="margin-top:12px">
+                <label class="check"><input type="checkbox"><span><strong>1. Stream setpoint ổn định</strong>Kiểm tra tần số, timestamp và không có drop trong thời gian warm-up.</span></label>
+                <label class="check"><input type="checkbox"><span><strong>2. UART / XRCE không rớt frame</strong>Kiểm tra `uxrce_dds_client status`, baud 921600 và queue.</span></label>
+                <label class="check"><input type="checkbox"><span><strong>3. Manual override hoạt động</strong>Người điều khiển có thể lấy lại quyền ngay lập tức.</span></label>
+                <label class="check"><input type="checkbox"><span><strong>4. EKF2 và GNSS hội tụ</strong>Innovation variance và position validity đạt ngưỡng.</span></label>
+                <label class="check"><input type="checkbox"><span><strong>5. Geofence / RTL đã thử</strong>Test trong môi trường an toàn, không chỉ đọc parameter.</span></label>
+                <label class="check"><input type="checkbox"><span><strong>6. Link budget và pin đủ</strong>Kiểm tra RSSI, loss, thời gian bay dự kiến và vùng hạ cánh.</span></label>
+              </div>
+              <div style="margin-top:14px;display:flex;justify-content:space-between;color:#66788c;font-size:10px;font-weight:800"><span>Flight readiness</span><span id="checkProgressText">0 / 6</span></div>
+              <div class="progress-track" style="margin-top:6px"><div id="checkProgressBar" class="progress-bar"></div></div>
+            </div>
+            <div class="card dark">
+              <h3>Chuỗi lệnh tham khảo để chạy node real-time</h3>
+              <p class="card-desc">Chỉ dùng sau khi hiểu quyền hệ thống, CPU isolation và khả năng phục hồi khi node chết.</p>
+              <pre class="code-panel" style="margin-top:13px"># SITL first
+MicroXRCEAgent udp4 -p 8888
+ros2 topic hz /fmu/in/trajectory_setpoint
+ros2 topic echo /fmu/out/vehicle_status
+
+# Linux real-time scheduling (reference)
+sudo chrt -f 80 ros2 run sparrow_control offboard_control_node
+
+# Observe, do not assume
+htop
+tc -s qdisc show dev mesh0
+ss -u -a -i</pre>
+              <div class="callout warn" style="margin-top:12px"><strong>Không copy mù quáng:</strong> priority 80, qdisc, buffer size và baud phải được benchmark theo board, kernel, radio và tải. Real-time không đồng nghĩa “mọi thứ đều chạy nhanh hơn”.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">UAV Systems Learning Dashboard · Bản tổng hợp học tập từ các file HTML trong thư mục Downloads · Số liệu mô phỏng/benchmark minh họa cần được xác thực trên hardware trước khi bay.</footer>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      activeSection: 'overview',
+      hardware: 'jetson',
+      metric: 'accuracy',
+      packet: 'reid',
+      whitened: false,
+      clutter: [],
+      charts: {},
+      servo: { targetX: 350, targetY: 165, gimbalX: 350, gimbalY: 165, kalmanX: 350, kalmanY: 165, integralX: 0, integralY: 0, kp: 2.4, ki: 0.12, delay: 35 }
+    };
+
+    const codeSamples = {
+      mesh: `# /etc/wpa_supplicant/wpa_supplicant_mesh.conf
+ctrl_interface=/var/run/wpa_supplicant
+user_mpm=1
+
+network={
+    ssid="uav_swarm_mesh"
+    mode=5
+    frequency=5745
+    key_mgmt=SAE
+    ieee80211w=2
+    mesh_fwding=1
+}`,
+      socket: `int fd = socket(AF_INET, SOCK_DGRAM, 0);
+int flags = fcntl(fd, F_GETFL, 0);
+fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+
+int tos = 0xB8; // DSCP EF reference
+setsockopt(fd, IPPROTO_IP, IP_TOS, &tos, sizeof(tos));
+
+u_char loop = 0;
+setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &loop, sizeof(loop));`,
+      time: `# /etc/chrony/chrony.conf
+refclock SHM 0 refid NMEA precision 1e-1 noselect
+refclock PPS /dev/pps0 refid PPS precision 1e-9 lock NMEA prefer
+makestep 0.1 3
+local stratum 1`
+    };
+
+    const hardwareData = {
+      jetson: { name: 'NVIDIA Jetson Orin Nano', compute: 'Ampere GPU + Tensor Cores', memory: 'LPDDR5, high bandwidth', power: '7-15 W profile', osnet: '2.1 ms', mobile: '2.4 ms' },
+      rpi: { name: 'Raspberry Pi 5 (8 GB)', compute: 'ARM Cortex-A76 + NEON', memory: 'LPDDR4X, lower bandwidth', power: '5-12 W profile', osnet: '14.5 ms', mobile: '16.0 ms' }
+    };
+
+    const packetSchemas = {
+      reid: [
+        ['Preamble', '0..1', 'UINT16', '0xAA55', 'Byte đồng bộ đầu khung.'],
+        ['Version / type', '2', 'UINT8', 'bitfield', 'Phiên bản và loại message Re-ID.'],
+        ['Timestamp', '3..10', 'UINT64', 'microseconds', 'Timestamp từ clock đã đồng bộ.'],
+        ['Track ID', '11..14', 'UINT32', 'integer', 'ID vết bám Kalman.'],
+        ['Drone WGS84', '15..26', 'INT32 x3', '1e-7 deg / mm', 'Vị trí UAV đã lượng tử hóa.'],
+        ['Target WGS84', '27..34', 'INT32 x2', '1e-7 deg', 'Vị trí mục tiêu ước lượng.'],
+        ['Gimbal pitch/yaw', '35..38', 'INT16 x2', '0.01 deg', 'Góc nhìn dùng cho LOS.'],
+        ['Confidence/class', '39..40', 'UINT8 x2', 'percent/code', 'Độ tin cậy và lớp phương tiện.'],
+        ['Re-ID embedding', '41..168', 'INT8[128]', 'symmetric', 'Vector diện mạo nén INT8.'],
+        ['Status / CRC16', '169..171', 'UINT8 + UINT16', 'CCITT', 'Cờ trạng thái và kiểm tra toàn vẹn.']
+      ],
+      swarm: [
+        ['Header', '0..14', 'packed bytes', 'magic + seq + time', 'Nhận dạng, drone ID, sequence và timestamp.'],
+        ['Kinematics', '15..62', 'double/float', 'NED SI', 'Vị trí, vận tốc, gia tốc.'],
+        ['Attitude', '63..90', 'float[7]', 'quaternion', 'Quaternion và vận tốc góc.'],
+        ['Nav targets', '91..114', 'double[3]', 'NED SI', 'Điểm đích nhiệm vụ.'],
+        ['Status / power', '115..126', 'float + bytes', 'V / A / flags', 'Pin, mode và lỗi.'],
+        ['Swarm formation', '127..140', 'bytes + float[3]', 'relative offset', 'Leader, formation và offset.'],
+        ['Payload data', '141..168', 'uint8[28]', 'opaque', 'Vùng mở rộng cho radar/cảnh báo.'],
+        ['CRC32', '169..172', 'UINT32', 'CRC32', 'Checksum trên 169 byte đầu.']
+      ]
+    };
+
+    const offboardModes = {
+      position: {
+        flags: ['true', 'false', 'false'], pos: '[0.0, 0.0, -5.0] m', vel: 'NaN', acc: 'NaN',
+        code: `// Position control\npx4_msgs::msg::OffboardControlMode mode{};\nmode.position = true;\nmode.velocity = false;\n\npx4_msgs::msg::TrajectorySetpoint sp{};\nsp.timestamp = px4_timestamp;\nsp.position = {0.0f, 0.0f, -5.0f};\nsp.velocity = {std::nanf(""), std::nanf(""), std::nanf("")};\nsp.acceleration = {std::nanf(""), std::nanf(""), std::nanf("")};\nsp.yaw = 0.0f;`
+      },
+      velocity: {
+        flags: ['false', 'true', 'false'], pos: 'NaN', vel: '[1.5, 0.0, 0.0] m/s', acc: 'NaN',
+        code: `// Velocity control\npx4_msgs::msg::OffboardControlMode mode{};\nmode.position = false;\nmode.velocity = true;\n\npx4_msgs::msg::TrajectorySetpoint sp{};\nsp.timestamp = px4_timestamp;\nsp.position = {std::nanf(""), std::nanf(""), std::nanf("")};\nsp.velocity = {1.5f, 0.0f, 0.0f};\nsp.yaw = std::nanf("");\nsp.yawspeed = 0.2f;`
+      },
+      acceleration: {
+        flags: ['false', 'false', 'true'], pos: 'NaN', vel: 'NaN', acc: '[0.5, 0.0, -9.81] m/s2',
+        code: `// Acceleration control\npx4_msgs::msg::OffboardControlMode mode{};\nmode.acceleration = true;\n\npx4_msgs::msg::TrajectorySetpoint sp{};\nsp.timestamp = px4_timestamp;\nsp.position = {std::nanf(""), std::nanf(""), std::nanf("")};\nsp.velocity = {std::nanf(""), std::nanf(""), std::nanf("")};\nsp.acceleration = {0.5f, 0.0f, -9.81f};\nsp.yaw = 0.0f;`
+      },
+      pos_vel: {
+        flags: ['true', 'true', 'false'], pos: '[10.0, 5.0, -5.0] m', vel: '[2.0, 1.0, 0.0] m/s', acc: 'NaN',
+        code: `// Position + velocity feedforward\npx4_msgs::msg::OffboardControlMode mode{};\nmode.position = true;\nmode.velocity = true;\n\npx4_msgs::msg::TrajectorySetpoint sp{};\nsp.timestamp = px4_timestamp;\nsp.position = {10.0f, 5.0f, -5.0f};\nsp.velocity = {2.0f, 1.0f, 0.0f};\nsp.yaw = 0.5f;`
+      }
+    };
+
+    function $(id) { return document.getElementById(id); }
+
+    function navigateTo(id) {
+      const target = $(id);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      state.activeSection = id;
+      document.querySelectorAll('.side-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.target === id));
+      $('sidebar').classList.remove('open');
+    }
+
+    function copyText(text, message) {
+      const fallback = () => { const area = document.createElement('textarea'); area.value = text; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(fallback);
+      else fallback();
+      window.setTimeout(() => { if (message) alert(message); }, 0);
+    }
+
+    function initNavigation() {
+      document.querySelectorAll('[data-target]').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.target)));
+      $('mobileMenu').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+      const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { state.activeSection = entry.target.id; document.querySelectorAll('.side-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.target === entry.target.id)); } }), { rootMargin: '-20% 0px -65% 0px' });
+      document.querySelectorAll('.section').forEach(section => observer.observe(section));
+    }
+
+    function updatePorts() {
+      const domain = Math.max(0, Math.min(232, Number($('domainId').value) || 0));
+      const participant = Math.max(0, Math.min(10, Number($('participantId').value) || 0));
+      const multicast = 7400 + 250 * domain + 2;
+      const unicast = 7400 + 250 * domain + 10 + 2 * participant + 1;
+      $('multicastPort').textContent = multicast;
+      $('unicastPort').textContent = unicast;
+      $('domainPrefix').textContent = `${domain}/fmu/in`;
+      $('domainCommand').textContent = `export ROS_DOMAIN_ID=${domain} && ros2 daemon stop && ros2 daemon start`;
+    }
+
+    function updateQoS() {
+      const relFail = $('requestedRel').value === 'RELIABLE' && $('offeredRel').value === 'BEST_EFFORT';
+      const durFail = $('requestedDur').value === 'TRANSIENT_LOCAL' && $('offeredDur').value === 'VOLATILE';
+      const box = $('qosStatus');
+      if (!relFail && !durFail) { box.className = 'status-box good'; box.textContent = 'PASS: Offered đang đáp ứng Requested.'; }
+      else { box.className = 'status-box bad'; box.textContent = `FAIL: ${[relFail ? 'Reliability mismatch' : '', durFail ? 'Durability mismatch' : ''].filter(Boolean).join(' + ')}.`; }
+    }
+
+    function setupCodeTabs() {
+      document.querySelectorAll('[data-code]').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('[data-code]').forEach(item => item.classList.remove('active')); btn.classList.add('active'); $('networkCode').textContent = codeSamples[btn.dataset.code]; }));
+    }
+
+    function setupChartDefaults() {
+      if (!window.Chart) return;
+      Chart.defaults.font.family = 'Inter, ui-sans-serif, system-ui, sans-serif';
+      Chart.defaults.font.size = 10;
+      Chart.defaults.color = '#64748b';
+      Chart.defaults.borderColor = '#e2e8f0';
+    }
+
+    function initCharts() {
+      if (!window.Chart) return;
+      state.charts.network = new Chart($('networkChart'), { type: 'bar', data: { labels: ['AP Wi-Fi', '802.11s Mesh', 'Dedicated Radio'], datasets: [{ label: 'Latency ms', data: [8.5, 2.1, 1.4], backgroundColor: '#2563eb' }, { label: 'Jitter ms', data: [3.2, .35, .18], backgroundColor: '#06b6d4' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } } } });
+      state.charts.queue = new Chart($('queueChart'), { type: 'line', data: { labels: ['10', '30', '50', '100', '200', '500'], datasets: [{ label: 'Default queue', data: [2.5, 5.1, 12.4, 28.5, 45, 85], borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)', fill: true, tension: .3 }, { label: 'Low-latency queue', data: [1.1, 1.2, 1.3, 1.4, 1.6, 2.1], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.08)', fill: true, tension: .3 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'load (Hz)' } }, y: { beginAtZero: true, title: { display: true, text: 'queue delay (ms)' } } } } });
+      state.charts.time = new Chart($('timeSyncChart'), { type: 'bar', data: { labels: ['NTP', 'PTP software', 'PTP hardware', 'GPS PPS'], datasets: [{ label: 'jitter (us)', data: [5000, 50, .8, .02], backgroundColor: ['#f59e0b', '#2563eb', '#0891b2', '#10b981'] }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { type: 'logarithmic', title: { display: true, text: 'microseconds, log scale' } } } } });
+      state.charts.backbone = new Chart($('backboneChart'), { type: 'bar', data: { labels: ['OSNet .75x', 'OSNet 1.0x', 'MobileNetV4', 'ResNet-50'], datasets: [{ label: 'Rank-1 %', data: [95.1, 96.3, 94.2, 97.0], backgroundColor: '#06b6d4' }, { label: 'mAP %', data: [75.8, 77.1, 74.5, 81.2], backgroundColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 60, max: 100 } } } });
+      state.charts.fim = new Chart($('fimChart'), { type: 'line', data: { labels: [], datasets: [{ label: 'det(F)', data: [], borderColor: '#0e7490', borderWidth: 2, pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 2.5 } } } });
+      state.charts.cbf = new Chart($('cbfChart'), { type: 'line', data: { labels: [], datasets: [{ label: 'R(t)', data: [], borderColor: '#ef4444', borderWidth: 2, pointRadius: 0 }, { label: 'Dsafe', data: [], borderColor: '#334155', borderDash: [5, 5], pointRadius: 0 }, { label: 'Predicted boundary', data: [], borderColor: '#10b981', pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 20, title: { display: true, text: 'distance (m)' } }, x: { title: { display: true, text: 'time (s)' } } } } });
+    }
+
+    function updateBackboneChart(metric) {
+      state.metric = metric;
+      if (!state.charts.backbone) return;
+      const chart = state.charts.backbone;
+      if (metric === 'accuracy') { chart.data.datasets[0].label = 'Rank-1 %'; chart.data.datasets[0].data = [95.1, 96.3, 94.2, 97.0]; chart.data.datasets[1].label = 'mAP %'; chart.data.datasets[1].data = [75.8, 77.1, 74.5, 81.2]; chart.options.scales.y.min = 60; chart.options.scales.y.max = 100; }
+      else { chart.data.datasets[0].label = 'Jetson latency ms'; chart.data.datasets[0].data = [1.8, 2.1, 2.4, 6.8]; chart.data.datasets[1].label = 'FLOPs G'; chart.data.datasets[1].data = [.72, .98, 1.15, 4.1]; chart.options.scales.y.min = 0; chart.options.scales.y.max = 8; }
+      chart.update();
+      document.querySelectorAll('[data-metric]').forEach(btn => btn.classList.toggle('active', btn.dataset.metric === metric));
+    }
+
+    function renderHardware(type) {
+      state.hardware = type;
+      const d = hardwareData[type];
+      $('hardwareSpecs').innerHTML = `<div class="metric-line"><span>Thiết bị</span><strong>${d.name}</strong></div><div class="metric-line"><span>Compute</span><strong>${d.compute}</strong></div><div class="metric-line"><span>Memory</span><strong>${d.memory}</strong></div><div class="metric-line"><span>Power profile</span><strong>${d.power}</strong></div><div class="metric-line"><span>OSNet INT8 latency</span><strong>${d.osnet}</strong></div><div class="metric-line"><span>MobileNetV4 latency</span><strong>${d.mobile}</strong></div>`;
+      document.querySelectorAll('[data-hw]').forEach(btn => btn.classList.toggle('active', btn.dataset.hw === type));
+    }
+
+    function setupOffboard() {
+      const update = mode => { const d = offboardModes[mode]; ['Position', 'Velocity', 'Acceleration'].forEach((name, i) => { $(`flag${name}`).textContent = d.flags[i]; }); $('setpointPosition').textContent = d.pos; $('setpointVelocity').textContent = d.vel; $('setpointAcceleration').textContent = d.acc; $('offboardCode').textContent = d.code; document.querySelectorAll('[data-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode)); };
+      document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => update(btn.dataset.mode)));
+      $('copyOffboard').addEventListener('click', () => copyText($('offboardCode').textContent, 'Đã copy code Offboard.'));
+      update('position');
+    }
+
+    function updateMetricMath() {
+      const cosine = Number($('cosineRange').value); $('cosineOutput').textContent = cosine.toFixed(3); $('cosineDistance').textContent = (1 - cosine).toFixed(3); $('euclidSquared').textContent = (2 - 2 * cosine).toFixed(3);
+    }
+
+    function drawWhitening() {
+      const canvas = $('whiteningCanvas'); const ctx = canvas.getContext('2d'); const w = canvas.width; const h = canvas.height; const cx = w / 2; const cy = h / 2; const r = Math.min(w, h) * .34;
+      ctx.clearRect(0, 0, w, h); ctx.strokeStyle = '#36526e'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      for (let i = 0; i < 44; i++) { const angle = state.whitened ? i / 44 * Math.PI * 2 : Math.PI / 4 + Math.sin(i * 91) * .24; const px = cx + r * Math.cos(angle); const py = cy + r * Math.sin(angle); ctx.fillStyle = state.whitened ? '#34d399' : '#f59e0b'; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#94a3b8'; ctx.font = '11px monospace'; ctx.fillText('embedding distribution', 10, h - 12);
+    }
+
+    function quantizeVector() {
+      const raw = []; const ints = []; let norm = 0; for (let i = 0; i < 128; i++) { const value = Math.random() * 2 - 1; raw.push(value); norm += value * value; } norm = Math.sqrt(norm); raw.forEach(v => ints.push(Math.max(-128, Math.min(127, Math.round(127 * v / norm))))); $('fp32Sample').textContent = `[${raw.slice(0, 8).map(v => `${v >= 0 ? '+' : ''}${(v / norm).toFixed(4)}`).join(', ')} ...]`; $('int8Sample').textContent = `[${ints.slice(0, 8).map(v => `${v >= 0 ? '+' : ''}${v}`).join(', ')} ...]`;
+    }
+
+    function renderPacketMap(schema) {
+      state.packet = schema; const fields = packetSchemas[schema]; const total = schema === 'reid' ? '172 bytes' : '173 bytes';
+      $('packetMap').innerHTML = fields.map((f, i) => `<button type="button" class="packet-field f${(i % 8) + 1}" data-field="${i}">${f[0]}<small>${f[1]} · ${f[2]}</small></button>`).join('');
+      $('packetMap').insertAdjacentHTML('afterbegin', `<div class="mini-label" style="width:100%;color:#8ea4b9">Schema total: ${total}</div>`);
+      $('packetMap').querySelectorAll('[data-field]').forEach(btn => btn.addEventListener('click', () => inspectPacket(Number(btn.dataset.field))));
+      inspectPacket(schema === 'reid' ? 8 : 0);
+      document.querySelectorAll('[data-packet]').forEach(btn => btn.classList.toggle('active', btn.dataset.packet === schema));
+    }
+
+    function inspectPacket(index) {
+      const f = packetSchemas[state.packet][index]; $('packetInspector').innerHTML = `<div class="inspector-title">${f[0]}</div><div class="inspector-meta"><div><span>Byte offset</span><strong>${f[1]}</strong></div><div><span>Type</span><strong>${f[2]}</strong></div><div><span>Scale / encoding</span><strong>${f[3]}</strong></div></div><p>${f[4]}</p>`;
+      $('packetMap').querySelectorAll('[data-field]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.field) === index));
+    }
+
+    function fimValue(a, b) { const r1 = a * Math.PI / 180; const r2 = b * Math.PI / 180; return 1.5 - .5 * (Math.cos(2 * r1) + Math.cos(2 * r2) + Math.cos(2 * (r1 - r2))); }
+
+    function drawFIM() {
+      const a = Number($('phi2Range').value); const b = Number($('phi3Range').value); const det = fimValue(a, b); $('phi2Output').textContent = `${a} deg`; $('phi3Output').textContent = `${b} deg`; $('fimDet').textContent = det.toFixed(2); $('fimShape').textContent = Math.abs(det - 2.25) < .05 ? 'isotropic' : 'anisotropic';
+      const canvas = $('fimCanvas'); const ctx = canvas.getContext('2d'); const w = canvas.width; const h = canvas.height; const cx = w / 2; const cy = h / 2; const r = Math.min(w, h) * .36; ctx.clearRect(0, 0, w, h); ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      let F11 = 0, F22 = 0, F12 = 0; [0, a, b].forEach((deg, i) => { const rad = deg * Math.PI / 180; const x = cx + r * Math.cos(rad); const y = cy - r * Math.sin(rad); const colors = ['#334155', '#ef4444', '#0e7490']; ctx.strokeStyle = colors[i]; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = colors[i]; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(`S${i + 1}`, x - 5, y + 3); F11 += Math.sin(rad) ** 2; F22 += Math.cos(rad) ** 2; F12 += -Math.sin(rad) * Math.cos(rad); });
+      const trace = F11 + F22; const diff = Math.sqrt(Math.max(0, trace * trace - 4 * det)); const l1 = (trace + diff) / 2; const l2 = (trace - diff) / 2; const rx = 22 / Math.sqrt(Math.max(.15, l2)); const ry = 22 / Math.sqrt(Math.max(.15, l1)); const phi = .5 * Math.atan2(2 * F12, F11 - F22); ctx.save(); ctx.translate(cx, cy); ctx.rotate(-phi); ctx.fillStyle = 'rgba(239,68,68,.18)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, Math.min(88, rx), Math.min(88, ry), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (state.charts.fim) { const labels = []; const values = []; for (let i = 30; i <= 150; i += 2) { labels.push(i); values.push(fimValue(i, i + 120)); } state.charts.fim.data.labels = labels; state.charts.fim.data.datasets[0].data = values; state.charts.fim.update(); }
+    }
+
+    function updateGating() {
+      const gamma = Number($('gateSelect').value); const canvas = $('gatingCanvas'); const ctx = canvas.getContext('2d'); const w = canvas.width; const h = canvas.height; const cx = w / 2; const cy = h / 2; ctx.clearRect(0, 0, w, h); const rx = 48 * Math.sqrt(gamma); const ry = 28 * Math.sqrt(gamma); ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.25); ctx.fillStyle = 'rgba(16,185,129,.13)'; ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+      let accepted = 0; state.clutter.forEach(p => { const norm = (p.x * p.x) / (48 * 48) + (p.y * p.y) / (28 * 28); const inside = norm <= gamma; if (inside) accepted++; ctx.fillStyle = inside ? '#059669' : '#ef4444'; ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, 4, 0, Math.PI * 2); ctx.fill(); });
+      $('gatingStats').textContent = state.clutter.length ? `Gate gamma ${gamma}: chấp nhận ${accepted}/${state.clutter.length} điểm (${Math.round(accepted / state.clutter.length * 100)}%).` : 'Chưa có phép đo. Bấm “Tạo clutter”.';
+    }
+
+    function createClutter() { state.clutter = Array.from({ length: 46 }, () => ({ x: (Math.random() - .5) * 380, y: (Math.random() - .5) * 180 })); updateGating(); }
+
+    function updateGeo() {
+      const alt = Number($('altRange').value); const pitch = Number($('pitchRange').value); const yaw = Number($('yawRange').value); const pixel = Number($('pixelRange').value); const pitchRad = Math.abs(pitch) * Math.PI / 180; const distance = alt / Math.sin(pitchRad); const ground = alt / Math.tan(pitchRad); const yawRad = yaw * Math.PI / 180; const north = ground * Math.cos(yawRad) + pixel * .04; const east = ground * Math.sin(yawRad); $('altOutput').textContent = `${alt} m`; $('pitchOutput').textContent = `${pitch} deg`; $('yawOutput').textContent = `${yaw} deg`; $('pixelOutput').textContent = `${pixel >= 0 ? '+' : ''}${pixel} px`; $('geoDistance').textContent = `${distance.toFixed(1)} m`; $('geoGround').textContent = `${ground.toFixed(1)} m`; $('geoOffset').textContent = `${north >= 0 ? '+' : ''}${north.toFixed(1)} / ${east >= 0 ? '+' : ''}${east.toFixed(1)} m`; }
+
+    function updateCBF() {
+      const v = Number($('cbfVelocity').value); const tau = Number($('cbfDelay').value); const safe = Number($('cbfSafe').value); const predict = $('cbfPredict').checked; const cushion = $('cbfCushion').checked; $('cbfVelocityOutput').textContent = `${v.toFixed(1)} m/s`; $('cbfDelayOutput').textContent = `${tau.toFixed(2)} s`; $('cbfSafeOutput').textContent = `${safe.toFixed(1)} m`;
+      const labels = [], actual = [], safeLine = [], predicted = []; let r = 18; let collision = false; for (let t = 0; t <= 3; t += .05) { const cushionTerm = cushion ? 2 * tau * r * v * .08 : 0; const trigger = safe + (predict ? v * tau : 0) + cushionTerm / 8; if (r > trigger) r -= v * .05; else r = Math.max(r, safe + .1); if (r <= safe) collision = true; labels.push(t.toFixed(2)); actual.push(r); safeLine.push(safe); predicted.push(r - (predict ? v * tau : 0)); }
+      if (state.charts.cbf) { state.charts.cbf.data.labels = labels; state.charts.cbf.data.datasets[0].data = actual; state.charts.cbf.data.datasets[1].data = safeLine; state.charts.cbf.data.datasets[2].data = predicted; state.charts.cbf.update(); }
+      $('cbfStatus').className = collision ? 'status-box bad' : 'status-box good'; $('cbfStatus').textContent = collision ? 'CẢNH BÁO: biên vật lý bị vi phạm trong mô phỏng.' : 'An toàn trong mô phỏng: predictor/cushion đang tạo margin trước khi phanh.';
+    }
+
+    function updateServo() { state.servo.kp = Number($('kpRange').value); state.servo.ki = Number($('kiRange').value); state.servo.delay = Number($('delayRange').value); $('kpOutput').textContent = state.servo.kp.toFixed(2); $('kiOutput').textContent = state.servo.ki.toFixed(2); $('delayOutput').textContent = `${state.servo.delay} ms`; }
+
+    function animateServo() {
+      const canvas = $('servoCanvas'); const ctx = canvas.getContext('2d'); const s = state.servo; const time = Date.now() * .002; s.targetX = 350 + Math.cos(time) * 190; s.targetY = 165 + Math.sin(time * 1.5) * 85; const use = $('kalmanToggle').checked; const delaySec = s.delay / 1000; const vx = -Math.sin(time) * 190 * 2; const vy = Math.cos(time * 1.5) * 85 * 3; s.kalmanX = use ? s.targetX + vx * (delaySec + .03) : s.targetX; s.kalmanY = use ? s.targetY + vy * (delaySec + .03) : s.targetY; const ex = s.kalmanX - s.gimbalX; const ey = s.kalmanY - s.gimbalY; s.integralX = Math.max(-120, Math.min(120, s.integralX + ex * .016)); s.integralY = Math.max(-120, Math.min(120, s.integralY + ey * .016)); s.gimbalX += (ex * s.kp + s.integralX * s.ki) * .03; s.gimbalY += (ey * s.kp + s.integralY * s.ki) * .03;
+      ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.strokeStyle = '#17304b'; ctx.lineWidth = 1; for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); } for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(s.targetX, s.targetY, 8, 0, Math.PI * 2); ctx.fill(); if (use) { ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(s.kalmanX, s.kalmanY, 13, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); } ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.gimbalX, s.gimbalY, 17, 0, Math.PI * 2); ctx.moveTo(s.gimbalX - 24, s.gimbalY); ctx.lineTo(s.gimbalX + 24, s.gimbalY); ctx.moveTo(s.gimbalX, s.gimbalY - 24); ctx.lineTo(s.gimbalX, s.gimbalY + 24); ctx.stroke(); const err = Math.hypot(s.targetX - s.gimbalX, s.targetY - s.gimbalY); $('pixelError').textContent = `${err.toFixed(1)} px`; $('lockState').textContent = err < 15 ? 'LOCKED' : 'TRACKING'; $('lockState').style.color = err < 15 ? '#34d399' : '#fbbf24'; requestAnimationFrame(animateServo);
+    }
+
+    function renderSITL() {
+      const n = Number($('agentRange').value); $('agentOutput').textContent = `${n} agents`; let rows = ''; let script = `# Auto-generated PX4 SITL (${n} agents)\ncd ~/PX4-Autopilot\n\n`; for (let i = 1; i <= n; i++) { const port = 14540 + i; const y = (i - 1) * 2; rows += `<tr><td><strong>-i ${i}</strong></td><td>/px4_${i}</td><td>${port}</td><td>${i}</td><td>(0, ${y}, 0, 0, 0, 0)</td></tr>`; script += i === 1 ? `# Drone ${i}\nPX4_SYS_AUTOSTART=4001 PX4_SIM_MODEL=gz_x500 ./build/px4_sitl_default/bin/px4 -i ${i} &\n\n` : `# Drone ${i}\nPX4_GZ_STANDALONE=1 PX4_GZ_MODEL_POSE="0,${y},0,0,0,0" PX4_SIM_MODEL=gz_x500 ./build/px4_sitl_default/bin/px4 -i ${i} &\n\n`; } script += '# Shared Micro XRCE-DDS Agent\nMicroXRCEAgent udp4 -p 8888'; $('sitlTable').innerHTML = rows; $('sitlScript').textContent = script; }
+
+    function updateChecklist() { const checks = [...document.querySelectorAll('.check input')]; const done = checks.filter(input => input.checked).length; const pct = done / checks.length * 100; $('checkProgressBar').style.width = `${pct}%`; $('checkProgressText').textContent = `${done} / ${checks.length}${done === checks.length ? ' · READY FOR SUPERVISED TEST' : ''}`; if (done === checks.length) $('checkProgressBar').style.background = '#10b981'; }
+
+    function setupFailsafeSearch() { $('failsafeSearch').addEventListener('input', () => { const query = $('failsafeSearch').value.toUpperCase(); document.querySelectorAll('#failsafeTable tbody tr').forEach(row => row.style.display = row.textContent.toUpperCase().includes(query) ? '' : 'none'); }); }
+
+    function setupInteractions() {
+      ['domainId', 'participantId'].forEach(id => $(id).addEventListener('input', updatePorts)); ['offeredRel', 'requestedRel', 'offeredDur', 'requestedDur'].forEach(id => $(id).addEventListener('change', updateQoS));
+      document.querySelectorAll('[data-metric]').forEach(btn => btn.addEventListener('click', () => updateBackboneChart(btn.dataset.metric))); document.querySelectorAll('[data-hw]').forEach(btn => btn.addEventListener('click', () => renderHardware(btn.dataset.hw))); document.querySelectorAll('[data-packet]').forEach(btn => btn.addEventListener('click', () => renderPacketMap(btn.dataset.packet)));
+      $('cosineRange').addEventListener('input', updateMetricMath); $('whiteningButton').addEventListener('click', () => { state.whitened = !state.whitened; $('whiteningButton').textContent = state.whitened ? 'Reset distribution' : 'Apply whitening'; $('whiteningStatus').textContent = state.whitened ? 'Đã whitening: phân bố gần đẳng hướng.' : 'Chưa biến đổi: vector bị co cụm theo hướng ưu tiên.'; drawWhitening(); }); $('quantizeButton').addEventListener('click', quantizeVector);
+      ['phi2Range', 'phi3Range'].forEach(id => $(id).addEventListener('input', drawFIM)); $('gateSelect').addEventListener('change', updateGating); $('clutterButton').addEventListener('click', createClutter); ['altRange', 'pitchRange', 'yawRange', 'pixelRange'].forEach(id => $(id).addEventListener('input', updateGeo));
+      ['cbfVelocity', 'cbfDelay', 'cbfSafe', 'cbfPredict', 'cbfCushion'].forEach(id => $(id).addEventListener('input', updateCBF)); ['kpRange', 'kiRange', 'delayRange'].forEach(id => $(id).addEventListener('input', updateServo)); $('agentRange').addEventListener('input', renderSITL); document.querySelectorAll('.check input').forEach(input => input.addEventListener('change', updateChecklist)); $('copySitl').addEventListener('click', () => copyText($('sitlScript').textContent, 'Đã copy SITL script.'));
+    }
+
+    function renderMath() { if (window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }, { left: '$', right: '$', display: false }], throwOnError: false }); }
+
+    function initDashboard() {
+      initNavigation(); setupChartDefaults(); initCharts(); setupCodeTabs(); setupOffboard(); setupInteractions(); setupFailsafeSearch(); updatePorts(); updateQoS(); renderHardware('jetson'); updateMetricMath(); drawWhitening(); quantizeVector(); renderPacketMap('reid'); drawFIM(); createClutter(); updateGeo(); updateCBF(); updateServo(); renderSITL(); updateChecklist(); animateServo();
+      renderMath(); window.setTimeout(renderMath, 600);
+    }
+
+    window.addEventListener('DOMContentLoaded', initDashboard);
+  </script>
+</body>
+</html>
